@@ -2,6 +2,17 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Quantitative structure of a single weapon. The core subject is the ceil() cliff:
+TTK is a step function of damage, so a 1-point damage change can shift TTK by 50%
+while an 8-point change inside the same band shifts nothing. Includes the damage
+breakpoint list, why DPS is invalid as a balance metric, magazine kill-count as a
+second cliff, burst and shotgun derivations, hit-location multiplier interactions,
+and why any HP change is a non-uniform global nerf that must trigger a full
+recomputation of the table.
+-->
+
 # 武器數值與 TTK
 
 本指引處理武器的量化結構：傷害、射速、彈匣、換彈，以及它們如何組成 TTK。**本指引的核心是 `ceil` 造成的斷崖**——射擊遊戲武器平衡最容易踩的坑，也是「調傷害」這件事為什麼沒有「微調」可言的原因。

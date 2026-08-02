@@ -2,6 +2,16 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Decomposition of shooting feedback across four layers (visual, audio, haptic, input
+space). The critical distinction is between feedback that displaces the crosshair
+(this is gameplay and must be accounted for in balance) and feedback that does not
+(pure presentation). Camera punch with a slow recovery constant reaches the same
+magnitude as real recoil, which makes "adding some screen shake for punchiness" the
+most common source of silent balance changes. Latency is the only measurable part.
+-->
+
 # 射擊回饋（gunfeel）
 
 本指引拆解射擊回饋的組成，並區分三件性質完全不同的事：

@@ -2,6 +2,17 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Enemy behaviour and difficulty design. Classifies every difficulty knob by
+readability and mechanical interference, and argues for perception/reaction knobs
+over damage multipliers or information advantage. Contains the player counter-window
+calculation, which is the only quantifiable part of whether an encounter is fair:
+if bot_kill_time is shorter than the player's own reaction time, the player is
+physically unable to respond and the experience reads as arbitrary death rather
+than defeat.
+-->
+
 # 敵人與 Bot AI
 
 本指引處理射擊遊戲的敵人行為與難度設計：感知模型、瞄準模型、難度旋鈕的選擇、以及**玩家反制窗口**的計算——那是「這場遭遇戰公不公平」唯一可以量化的部分。

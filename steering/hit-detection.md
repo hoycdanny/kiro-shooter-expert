@@ -2,6 +2,16 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+The most irreversible architectural decision in a shooter. Covers the hitscan vs
+projectile trade-off and why it cannot be deferred, quantified lead and drop angles,
+hitbox design and the "free headshot" area-ratio effect, penetration and ricochet
+resolution order, projectile determinism requirements, and the trust boundary for
+client-reported hits. Networking implementation itself belongs to
+kiro-mmo-netcode-expert; this file only covers the shooter-specific seam.
+-->
+
 # 命中判定架構
 
 本指引處理射擊遊戲最不可逆的一個決策：**子彈怎麼命中目標**。內容包含 hitscan 與 projectile 的取捨、hitbox 設計、穿透與跳彈的判定順序、以及連線下的權威邊界。

@@ -1,127 +1,291 @@
-# 射擊遊戲設計專家
+# Shooter Design Expert
 
-`kiro-shooter-expert` · Kiro Power · **Knowledge Base** 型態 · 優先度 **P2**
+**English** | [繁體中文](README_ZH.md) | [简体中文](README_CN.md) | [日本語](README_JP.md) | [한국어](README_KR.md)
 
-> ⚠️ **這個 repo 目前只有骨架，內容尚未撰寫。** 這份 README 就是它的建置規格——照著填就對了。
+> **Note on language availability:** READMEs are provided in five languages. Steering files
+> (the domain knowledge) are written in Traditional Chinese with an English summary header at the
+> top of each file, so non-Chinese readers can navigate to the right file. The Power responds in
+> whatever language the developer uses.
 
-服務於 [kiro-multi-agent-game-studio](https://github.com/hoycdanny/kiro-multi-agent-game-studio) 的 `shooter-expert`。
+Turn your IDE into an FPS/TPS design consultant. This Power covers hit detection architecture,
+weapon stats and TTK, recoil and spread, weapon balance, enemy/bot AI, and shooting feedback —
+as **engine-agnostic models and formulas**, not engine API calls.
+
+`kiro-shooter-expert` · Kiro Power · **Knowledge Base** type · no MCP server
 
 ---
 
-## 這個 Power 要解決什麼
+## Why this exists
 
-命中判定架構（hitscan vs projectile、以及連線下誰有權威）是必須一開始就定對的決策，後期改動等於重寫戰鬥核心。TTK 則是所有武器平衡的共同度量。
+Two properties of shooters drive everything in this Power.
 
-## 為什麼知識要放在 Power 而不是 agent prompt
+**1. Hit detection architecture is a decision you must get right at the start.** The difference
+between hitscan and projectile is not visual. It determines leading mechanics, network
+synchronisation strategy, and which axes are even available for differentiating weapons. Changing
+it later means rewriting the combat core, and it simultaneously invalidates your weapon distance
+assumptions, your level's engagement distances, your tuned gunfeel, and your netcode.
 
-上游專案採兩層架構：**agent 是組織層**（誰做、何時做、用什麼 Contract 交付給誰），**Power 是領域知識層**（這個領域實際上要怎麼正確做）。
+**2. TTK is the common metric for all weapon balance, and it is quantised.** `ceil(HP/damage)`
+creates cliffs:
 
-原因是實證的：該專案的 `unity-team` 曾在 prompt 裡累積 **7 處實際不存在的 API**（`manage_asset(list)`、`manage_editor(action:"build")`、`manage_graphics(get_rendering_stats)` 等），其中「連線自檢先讀 `project_info`」還是基於一個不該假設存在的 resource。手抄在 prompt 裡的工具與領域知識會過時；放在 Power 裡才能獨立於專案持續更新。
+```
+HP = 100, RPM = 600
 
-所以這個 repo 的內容**不要複製回 agent prompt**，agent 需要時會來讀。
-
-## 規格
-
-| 項目 | 內容 |
-|------|------|
-| Power 名稱 | `kiro-shooter-expert` |
-| 型態 | **Knowledge Base Power**（純知識，無 MCP） |
-| MCP server | 無（`mcpServers` 留空或不放 `mcp.json`） |
-| 受益 agent | `shooter-expert` |
-| 參考範本 | [`kiro-slot-game-expert`](https://github.com/hoycdanny/kiro-slot-game-expert) — 結構直接照抄，維護才不會分裂 |
-| 建議 keywords | `fps, tps, shooter, hitscan, projectile, ttk, recoil, spread, gunfeel` |
-
-## 要寫的 steering 檔案（10 份）
-
-Kiro 只會在需要時載入對應的 steering，所以**檔案要切得夠細、職責單一**，不要寫成一份大檔。
-
-| 檔名 | 該寫什麼 | 完成 |
-|------|---------|------|
-| `advisory-engagement.md` | 該問：FPS 還是 TPS、PvP 還是 PvE、是否連線（決定命中判定架構） | ☐ |
-| `shooter-general.md` | 基準原則、手感需人類驗證的誠實邊界 | ☐ |
-| `hit-detection.md` | hitscan vs projectile 的取捨、連線下的權威判定（與 mmo-expert 銜接） | ☐ |
-| `weapon-stats.md` | 傷害/射速/彈匣/換彈的數值結構與 TTK 換算 | ☐ |
-| `recoil-and-spread.md` | 後座力模式、擴散、可控性設計 | ☐ |
-| `weapon-balance.md` | 武器間平衡、避免單一最優、情境分化 | ☐ |
-| `enemy-and-bot-ai.md` | 敵人/Bot 行為設計、難度調節 | ☐ |
-| `gunfeel.md` | 射擊回饋的組成（動畫/音效/震動/後座）與各自貢獻 | ☐ |
-| `verification-policy.md` | TTK 表驗證、命中率統計、哪些必須人類試玩 | ☐ |
-| `language-zh-tw.md` | 語言慣例 | ☐ |
-
-### 三份必備
-
-1. **入口檔**（`advisory-engagement.md`）——`POWER.md` 要明確指示「任何任務先讀這份」
-2. **`verification-policy.md`**——來源層級（官方文件 > 產業指引 > 社群）與「會過期的斷言清單」
-3. **`language-zh-tw.md`**——語言慣例，沿用既有 Power
-
-## 驗證來源
-
-各引擎的物理射線與網路同步文件；公開的射擊遊戲數值分析資料。
-
-> **每條可能過期的斷言都要標查核日期。** 這是既有 Power（`kiro-slot-game-expert`、`kiro-comfyui-accelerator`）最有價值的設計之一。
-
-## `POWER.md` 該有什麼
-
-```markdown
----
-name: kiro-shooter-expert
-displayName: 射擊遊戲設計專家
-description: FPS/TPS 的 Kiro Power，涵蓋命中判定模型、武器數值與 TTK、後座力與擴散、武器平衡與射擊手感
-keywords: [fps, tps, shooter, hitscan, projectile, ttk, recoil, spread, gunfeel]
----
-
-# 射擊遊戲設計專家
-
-## Overview
-（這個 Power 提供什麼、AI 層與知識層怎麼分工）
-
-## 能力邊界（Knowledge Base 型態必須有）
-（這個 Power 做不到什麼——上游 agent 會照實轉述給使用者）
-
-## Core Behaviors
-- 語言：回應使用者使用的語言
-- **Steering-First：動手前先讀對應的 steering**
-
-
-## Steering 索引
-（任務領域 → steering 檔名的對照表）
-
-## Error Handling
-（常見失敗情境與處理方式）
+damage 34 → ceil(100/34) = 3 shots → TTK = 2 × 0.100 = 0.200 s
+damage 33 → ceil(100/33) = 4 shots → TTK = 3 × 0.100 = 0.300 s
 ```
 
+**One point of damage — 3% — moves TTK by 50%.** Meanwhile 33 → 30 → 28 → 25 changes nothing at
+all. Damage's effect on TTK is concentrated entirely on the boundaries; the interior of each band
+is flat. So "tuning damage slightly" is not a thing that exists in shooters.
 
+This Power's job is to make those boundaries visible before you commit numbers to a table.
 
-## 完成後怎麼接進 multi-agent studio
+---
 
-1. **安裝** Power：Kiro → Powers 面板 → 來源 `https://github.com/hoycdanny/kiro-shooter-expert`
-2. **`.kiro/steering/global/powers-registry.md`**：在「Agent ↔ Power 對照表」加一列
-3. **`shooter-expert` 的 `.md`**：加「領域知識來源」章節 + 「任務領域 → steering 檔案」對照表（照 `unity-team.md` 的格式抄），並寫明規範衝突優先順序：**實際錯誤訊息 > Power > 本專案規範**
-4. **刪掉 agent prompt 裡被本 Power 取代的手抄知識** — 這步最容易被跳過，但不刪就等於留了第二份會過時的副本，整個整合的意義就沒了
+## Consultant, not accelerator
 
+This distinction changes the actual responses you get:
 
-**驗證方式**：用 subagent 委派該 agent 做一次診斷任務，要它回報「讀了哪些 steering、引用其中一句具體內容」。**答不出具體內容就是沒真的讀到。**
+| You ask | An accelerator says | This Power says |
+|---------|--------------------|-----------------|
+| "What damage for the rifle?" | `30` | Asks your HP and target TTK first, then gives the **damage breakpoint list** — which values cross a `ceil` boundary. Points out there is a cliff between 25 and 24 but none between 30 and 28. |
+| "How should I tune this recoil?" | A parameter set | Asks whether you want **deterministic recoil** (learnable, high skill ceiling, necessarily scriptable) or **random spread** (fair, but players cannot improve). Explains that the costs differ and you cannot have both. |
+| "Does this feel good?" | An opinion | States plainly that **this Power cannot judge gunfeel**, then delivers what is measurable (input-to-feedback latency, required compensation angular velocity) and what requires human playtesting. |
 
-## 完成度檢查清單
+**Success is not "the table is filled in".** Success is that you know which `ceil` boundary each
+number sits on, which numbers were derived, and which are still awaiting human calibration.
 
-- [ ] `POWER.md` 有 frontmatter（`name` / `displayName` / `description` / `keywords`）
-- [ ] 有入口 steering，且 `POWER.md` 明確指示先讀它
-- [ ] 有 `verification-policy.md`
-- [ ] 每條可能過期的斷言都標了查核日期
-- [ ] 明確寫出**能力邊界**（這個 Power 做不到什麼）
+---
 
-- [ ] 安裝後 `~/.kiro/powers/installed/kiro-shooter-expert/` 有 `POWER.md` + `steering/`
-- [ ] `powers-registry.md` 已加列
-- [ ] 對應 agent 已加「領域知識來源」+ 對照表
-- [ ] **agent prompt 裡被取代的手抄知識已刪除**
-- [ ] subagent 診斷測試能引用 steering 裡的具體內容
+## Features
 
-## 相關
+- **Premise-first consulting** — establishes camera perspective, PvP/PvE, networked or not, input
+  method, and HP model before giving numbers, because the same question has different answers under
+  different premises
+- **Hit detection architecture** — hitscan vs projectile trade-offs and irreversibility, quantified
+  lead/drop angles, hitbox design and the "free headshot" area-ratio effect, penetration resolution
+  order, projectile determinism requirements
+- **Weapon stats and TTK** — the `ceil` cliff, damage breakpoint lists, why DPS is invalid as a
+  balance metric, magazine kill-count as a second cliff, burst and shotgun derivations
+- **Recoil and spread** — parameterised curves and recovery, required compensation angular velocity,
+  spread-to-hit-probability conversion across three distributions, the determinism/randomness
+  trade-off and each side's cost
+- **Weapon balance** — effective TTK including hit rate, distance bands, dominance and
+  differentiation tests, damage-decay step positions, the cost axes TTK does not capture
+- **Enemy and bot AI** — perception and reaction parameterisation, aim error models, the player
+  counter-window calculation, why enemy HP is the worst difficulty knob
+- **Gunfeel decomposition** — four feedback layers, the critical split between feedback that
+  displaces the crosshair (gameplay, must enter the balance ledger) and feedback that does not
+- **Executable verification** — every `HIGH` formula is implemented and tested; a CLI audits a
+  weapon table against the delivery checklists
 
-- 上游專案：[kiro-multi-agent-game-studio](https://github.com/hoycdanny/kiro-multi-agent-game-studio)
-- 完整建置規格（含全部 18 個尚缺 Power）：[`docs/missing-powers.md`](https://github.com/hoycdanny/kiro-multi-agent-game-studio/blob/main/docs/missing-powers.md)
-- 參考範本：[`kiro-slot-game-expert`](https://github.com/hoycdanny/kiro-slot-game-expert)
+---
+
+## What makes this different: the maths is executable
+
+Most knowledge bases assert. This one lets you check.
+
+Every formula tagged `HIGH` in the steering files exists as a pure function in
+`tools/shooter-math.mjs`, and `tests/` pins **the actual worked examples from the documents**, each
+test citing its source section. The test suite is a regression harness for the documentation.
+
+This found two real errors, both in the documents rather than the code:
+
+- `weapon-balance.md` §2.3 labelled a step distance `d_step(5)` while substituting `HP/4`
+- `verification-policy.md` §3.2 used `100/(100/3)` as a floating-point `ceil` trap example, but that
+  expression evaluates to exactly `3.0` in IEEE 754. The trap is real, but that case does not
+  trigger it. A case that does: `150/(150/7)` = `7.000000000000001` → `ceil` = 8.
+
+```bash
+npm test           # 100+ tests, zero dependencies
+npm run check      # cross-references + templates + tests
+```
+
+---
+
+## Installation
+
+**Step 1 — Install the Power**
+
+Open Kiro → left panel → Powers icon → **+** → **Add Custom Power** → select this project's root
+directory.
+
+There is no MCP server to configure. This is a pure knowledge Power.
+
+**Step 2 — Install the auto-guidance hook (recommended)**
+
+The hook reminds the AI to activate the Power and load the matching steering file on every request.
+
+```bash
+mkdir -p .kiro/hooks
+cp hooks/pre-shooter-task.kiro.hook .kiro/hooks/
+```
+
+> ⚠️ **Hooks do not fire inside subagents.** If your setup delegates through subagent pipelines,
+> Steering-First behaviour relies on the rules in `POWER.md` rather than hook enforcement.
+
+**Step 3 — Verify**
+
+Ask something shooter-specific, e.g. *"HP is 100 and I want a 3-shot kill at 600 RPM — what damage
+do I need, and where are the boundaries?"* A correct response shows `ceil(100/3) = 33.34 → 34` and
+gives the surrounding breakpoints.
+
+---
+
+## Usage
+
+Describe what you are designing in plain language.
+
+```
+"HP is 100. I want an AR that kills in 4 shots with TTK around 0.3 s."
+"This DMR feels too strong — check whether it dominates every distance band."
+"I raised enemy HP from 100 to 150. What did that do to my weapon table?"
+"Design a recoil pattern where players can improve with practice."
+"Is my bot difficulty fair at the hardest setting?"
+"Check this weapon table before I hand it to engineering."
+```
+
+### Auditing a weapon table from the CLI
+
+```bash
+npm run audit templates/weapon-tables/pvp-symmetric.json
+```
+
+Runs the single-weapon health check (`weapon-stats.md` §7.1), builds the effective-TTK matrix,
+then runs the dominance and differentiation tests. Exits non-zero on `error`-level findings.
+
+```bash
+# Recompute the whole table for an HP change — the most commonly missed knock-on effect
+npm run audit templates/weapon-tables/pvp-symmetric.json -- --hp 110
+```
+
+```
+── HP change impact (100 → 110) ── weapon-stats.md §5
+  SMG   dmg=  20  TTK 0.267 → 0.333    +25%  crossed 5→6 shots
+  AR    dmg=  30  TTK 0.300 → 0.300     +0%  no crossing
+  DMR   dmg=  50  TTK 0.400 → 0.800   +100%  crossed 2→3 shots
+```
+
+**The same +10% HP change nerfs three weapons by +25%, +0%, and +100%.** An HP adjustment is not a
+uniform global nerf — it is an operation that reorders which weapons are strong.
+
+---
+
+## Demo: from zero to an audited weapon table
+
+Full walkthrough with copy-pasteable prompts: [`workshop/first-weapon-table.md`](workshop/first-weapon-table.md)
+
+**Phase 1 — Settle the premises.** The Power asks about perspective, PvP/PvE, networking, input
+method, and HP model. The networking question comes first because it determines hit detection
+architecture, which is the irreversible one.
+
+**Phase 2 — Fix the architecture.** Fill in
+[`templates/decision-records/hit-detection-architecture.md`](templates/decision-records/hit-detection-architecture.md)
+before writing any numbers.
+
+**Phase 3 — Derive the numbers.** Kill-shot count first, then solve RPM from target TTK, then take
+damage from the middle of the band. Not the other way round: damage is continuous and `n` is an
+integer, so choosing damage first lets `ceil` make the design decision for you.
+
+**Phase 4 — Audit.** Run `npm run audit`, then work through the human-playtest protocol for
+everything the maths cannot reach.
+
+---
+
+## Project structure
+
+```
+kiro-shooter-expert/
+├── POWER.md                    # Main document for the AI assistant
+├── steering/                   # Domain knowledge (10 files, ~3,100 lines)
+│   ├── advisory-engagement.md  #   consulting entry point — premises to establish
+│   ├── shooter-general.md      #   baseline, design order, formula master table
+│   ├── hit-detection.md        #   hitscan vs projectile, hitbox, penetration
+│   ├── weapon-stats.md         #   TTK, ceil cliffs, breakpoints, burst, shotgun
+│   ├── recoil-and-spread.md    #   recoil model, spread → P(hit), aim assist
+│   ├── weapon-balance.md       #   effective TTK, dominance & differentiation tests
+│   ├── enemy-and-bot-ai.md     #   perception, difficulty knobs, counter-window
+│   ├── gunfeel.md              #   feedback layers, what enters the balance ledger
+│   ├── verification-policy.md  #   source hierarchy, sample sizes, playtest list
+│   └── language-zh-tw.md       #   language conventions
+├── tools/                      # Executable form of every HIGH formula
+│   ├── shooter-math.mjs        #   pure functions, engine-agnostic, no deps
+│   ├── weapon-table.mjs        #   table-level audits and balance tests
+│   ├── audit.mjs               #   CLI
+│   ├── check-crossrefs.mjs     #   section reference integrity
+│   └── validate-templates.mjs  #   keeps templates loadable by the tooling
+├── tests/                      # Pins the documents' worked examples
+├── templates/
+│   ├── weapon-tables/          #   3 tables, incl. a deliberate failure example
+│   ├── recoil-profiles/        #   full parameter sets, 3 curve shapes
+│   ├── bot-difficulty/         #   difficulty tiers with counter-window constraints
+│   ├── checklists/             #   human playtest protocol
+│   └── decision-records/       #   hit detection ADR
+├── workshop/                   # Hands-on walkthrough
+├── hooks/                      # Auto-activation hook
+├── package.json
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+└── LICENSE
+```
+
+---
+
+## Capability boundaries
+
+Stated plainly, because the calling agent relays these to users verbatim.
+
+- **Cannot judge gunfeel.** "How does this gun feel", "is this TTK satisfying", "is this recoil
+  pattern pleasant" — no specification, formula, or checklist substitutes for a human holding the
+  real input device on the target platform. This Power decomposes gunfeel, identifies which
+  components affect gameplay (and therefore must enter the balance ledger), and provides the one
+  measurable part: input-to-feedback latency.
+- **No engine implementation.** No `Physics.Raycast` / `LineTraceByChannel` / `RayCast3D`
+  parameters, no Blueprint or C#. Models and formulas are engine-neutral; landing them in a specific
+  engine belongs to that engine's accelerator Power, and **the engine's actual behaviour is
+  authoritative over anything here**.
+- **No multiplayer networking architecture.** Server authority, state sync, prediction and
+  reconciliation, lag compensation, time sync, anti-cheat — all `kiro-mmo-netcode-expert`. This
+  Power covers only the shooter-specific seam: the cost difference between hitscan and projectile
+  under networking, and the trust boundary for hit reporting.
+- **Industry benchmarks are always `UNVERIFIED`.** "Typical TTK", "normal rifle DPS", "average
+  reaction time", "usual reload time" — these come from training data, are not verified, and drift
+  across game generations and player populations. Tagged `UNVERIFIED` and paired with a request to
+  calibrate against your own data.
+- **Cannot play your game.** Hit-rate statistics, real TTK distributions, whether players can learn
+  a recoil pattern, whether bot difficulty is fair — all need real play data. This Power provides
+  **measurement methods and sample-size calculations**, not the data. Any "I calculated it so it
+  should work" is a hypothesis until humans test it.
+- **No level geometry or engagement-distance distributions.** Distance bands must come from your
+  level's actual sightline distribution, which is a level design output. Ask `level-designer`.
+
+---
+
+## Troubleshooting
+
+| Problem | Resolution |
+|---------|-----------|
+| The Power gives a TTK without showing the derivation | It is not following `POWER.md`'s Core Behaviors. Install the hook (Step 2), or ask explicitly: "show `ceil(HP/dmg)` and the `(n-1) × 60/RPM` arithmetic". |
+| Told to change damage but the effect was far larger than intended | You crossed a `ceil` boundary. Ask for the breakpoint list for your HP, then use RPM for fine adjustment — it is the continuous axis. |
+| Weapon table looked balanced on paper, one weapon dominates in play | Paper TTK assumes every shot hits, which systematically overrates high-spread weapons. Run `npm run audit` for the effective-TTK matrix. |
+| Recoil pattern seems to have no effect | Check `t_delay ≥ t_shot`. If recovery runs during a burst it eats the accumulation. Same parameters, wrong delay: 3.5° becomes 0.54°. See `recoil-and-spread.md` §2.4. |
+| `npm run check:crossrefs` reports broken references | Sections were renumbered without updating referrers. The output names the file, line, and which sections actually exist. |
+| Tests fail after editing a steering file | Intended. A worked example changed. Determine whether the code or the document is wrong — both happen. |
+
+---
+
+## Related
+
+- Upstream project: [kiro-multi-agent-game-studio](https://github.com/hoycdanny/kiro-multi-agent-game-studio)
+- Quality/structure reference: [kiro-unity-accelerator](https://github.com/hoycdanny/kiro-unity-accelerator)
+- Networking companion Power: `kiro-mmo-netcode-expert`
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The most important convention: anything tagged `HIGH` must
+be covered by a test that cites its source section.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).

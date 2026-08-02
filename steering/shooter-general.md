@@ -2,6 +2,15 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Shared baseline for the other guides. Contains the honest boundary that gunfeel
+cannot be verified by any specification (§1), the one-directional design dependency
+order HP -> hit detection -> kill-shot count -> RPM -> damage -> recoil/spread ->
+feedback (§2), three baseline principles (§3), and the master formula table that
+every other guide references instead of restating (§4).
+-->
+
 # 射擊遊戲設計基準
 
 本指引是其他七份領域指引的共同基準：**誠實邊界**（第 1 節，本 Power 最重要的一節）、**設計依賴順序**（第 2 節，決定先做什麼）、**三條基準原則**（第 3 節）、以及**量化骨幹公式總表**（第 4 節，其他指引一律引用這裡而不重複）。

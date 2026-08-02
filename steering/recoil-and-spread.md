@@ -2,6 +2,17 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Implementable recoil and spread models, converted into the two quantities that
+actually affect gameplay: required compensation angular velocity, and hit
+probability. Recoil and spread are separate systems and conflating them is the
+most common source of confusion in this domain. The central trade-off (§5):
+deterministic recoil is learnable and raises the skill ceiling but can necessarily
+be scripted; random spread is fair but players cannot improve at it. There is no
+setting that gives both.
+-->
+
 # 後座力與擴散
 
 本指引給出可直接實作的後座力與擴散模型（參數清單、曲線形態、恢復機制），並把它們換算成**命中機率**與**所需補償角速度**——因為這兩個量才是它們對玩法的實際影響。

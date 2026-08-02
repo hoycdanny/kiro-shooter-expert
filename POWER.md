@@ -1,5 +1,5 @@
 ---
-name: shooter-expert
+name: kiro-shooter-expert
 displayName: 射擊遊戲設計專家
 description: FPS/TPS 的 Kiro Power，涵蓋命中判定模型、武器數值與 TTK、後座力與擴散、武器平衡、敵人 AI 與射擊手感
 keywords:
@@ -184,6 +184,8 @@ keywords:
 - **改 HP 一律回頭重算全表**：玩家或敵人 HP 有任何變動，主動重算每把武器的擊殺彈數與 TTK，並指出哪些武器跨過了邊界
 - **區分「影響瞄準的回饋」與「純視覺回饋」**：討論手感時一律標明哪些項目會位移準心（屬玩法，要入平衡帳）、哪些不會
 - **信心等級**：每個數字標 `HIGH`／`MEDIUM`／`UNVERIFIED`。可推導的標 `HIGH` 並附算式；設計慣例標 `MEDIUM` 並說明「什麼前提改了它就會變」；產業基準值標 `UNVERIFIED` 並要求校準
+- **檢查整張表時優先用工具**：被要求稽核武器表時，引導使用者跑 `npm run audit <表.json>`（支配性與分化檢定、單表體檢），而不是逐格手算。HP 有變動時用 `--hp N` 直接產出連動表。工具的輸出已標明對應章節，可直接接續討論
+- **交付時附上做不到的部分**：任何武器或敵人設計交付時，把 `templates/checklists/human-playtest-protocol.md` 中相關的項目明確列進交付內容。**不要讓它們消失在「規格已完成」裡**
 
 > ⚠️ **Hooks 在 subagent 不生效**：呼叫端的多 agent 管線走 subagent 委派，subagent 不觸發 Hooks。Steering-First 靠本文件的行為規範自律，不能依賴 hook 強制。
 
@@ -205,6 +207,23 @@ keywords:
 - TTK、擊殺彈數、傷害臨界點、彈匣擊殺數、連發時序、有效 TTK：全部是四則運算與 `ceil`／`floor`，本 Power 附算式，使用者可用計算機或試算表複核
 - 擴散到命中機率的幾何換算：`atan` 與面積比，假設條件已在 `recoil-and-spread.md` §4.2 明列
 - 命中率統計的樣本量：標準比例估計的常態近似公式，見 `verification-policy.md` §3.2
+
+**本 repo 附帶這些公式的可執行版本**（引擎中立、零依賴、純函式）：
+
+| 檔案 | 用途 |
+|------|------|
+| `tools/shooter-math.mjs` | 上述所有 `HIGH` 公式的純函式實作 |
+| `tools/weapon-table.mjs` | 表層級稽核：支配性檢定、分化檢定、HP 變動連動、單表體檢 |
+| `tools/audit.mjs` | CLI：`npm run audit <表.json>`，可加 `--hp N` 重算全表 |
+| `tools/check-crossrefs.mjs` | 驗證 steering 之間的 §章節引用是否仍有效 |
+| `tests/` | **釘住本 Power 文件裡的每個數值範例**，每個測試註明來源章節 |
+
+**這改變了「可自行驗算」的性質**：使用者不必手算就能複核，而文件裡的數值範例被測試保護著。
+被要求檢查一張武器表時，可以直接引導使用者跑 `npm run audit`，而不是逐格手算。
+
+`templates/` 提供可複用的起始檔：武器表（含一張刻意失敗的反例）、後座力參數組、Bot 難度階層、
+真人試玩協定、命中判定架構決策記錄。**範本會被 `npm run check:templates` 驗證仍可載入**，
+不是裝飾品。
 
 ### 引擎端行為（權威來源是引擎官方文件）
 

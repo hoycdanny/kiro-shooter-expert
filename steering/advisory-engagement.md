@@ -2,6 +2,15 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Consulting entry point. Defines the premises that must be established before any
+numbers can be given (camera perspective, PvP/PvE, networked or not, input method,
+HP model), how each premise changes the answer, which decisions must be made now
+versus deferred, and which adjacent Power to hand off to when a question falls
+outside this one's scope.
+-->
+
 # 顧問參與流程
 
 本指引是本 Power 的入口。其他八份指引回答「這件事怎麼做」；本指引回答「**在知道什麼之前不能回答**、哪些決策現在必須定、哪些可以用預設值往前走、以及什麼時候該轉給別人」。

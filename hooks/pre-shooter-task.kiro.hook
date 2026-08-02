@@ -1,0 +1,12 @@
+{
+  "name": "Shooter Expert Auto Activate",
+  "version": "1.0.0",
+  "description": "每次對話都強制 activate Power 並載入相關 steering file。射擊遊戲的兩個高風險點（ceil 斷崖、命中判定不可逆）都需要在動手前讀對應指引。",
+  "when": {
+    "type": "promptSubmit"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "You MUST call kiroPowers(action=\"activate\", powerName=\"kiro-shooter-expert\") NOW, every single time, no exceptions. Then call kiroPowers(action=\"readSteering\", powerName=\"kiro-shooter-expert\", steeringFile=\"<relevant>.md\") to load the steering file matching the user's task. Do NOT skip this step even if you think you already did it.\n\nSteering file selection:\n- Starting a design discussion / unclear premises / cross-domain request → advisory-engagement.md\n- Overall principles, design order, 'which first' → shooter-general.md\n- hitscan vs projectile, hitbox, penetration, leading, hit authority → hit-detection.md\n- Damage / RPM / magazine / reload / TTK / DPS / HP changes → weapon-stats.md\n- Recoil pattern, spread, first-shot accuracy, aim assist, controllability → recoil-and-spread.md\n- Weapon-vs-weapon balance, dominance, distance bands, differentiation → weapon-balance.md\n- Enemy behaviour, bot difficulty, perception, reaction time, 'AI feels like cheating' → enemy-and-bot-ai.md\n- Shooting feel, feedback, hitmarker, screen shake, 'make it punchy' → gunfeel.md\n- Verifying numbers, TTK table correctness, sample size, ballistic determinism → verification-policy.md\n- Any text output (specs, tables, code comments, replies) → language-zh-tw.md\n\nNon-negotiable behaviours once loaded:\n1. Ask whether the game is networked BEFORE answering anything about hit detection. Single-player and networked answers are different and not interchangeable.\n2. Never give a TTK number without showing ceil(HP/dmg) and (n-1) x 60/RPM so the user can re-derive it.\n3. Before changing damage, list the damage breakpoints for that HP and state which direction does and does not change the kill-shot count.\n4. If HP changes at all, recompute the ENTIRE weapon table and list which weapons crossed a boundary.\n5. Tag every number HIGH / MEDIUM / UNVERIFIED. Never write 'generally about X' without a tag.\n6. Refuse to judge gunfeel. State that it is a perceptual integration result, deliver the measurable parts plus a human playtest plan instead."
+  }
+}

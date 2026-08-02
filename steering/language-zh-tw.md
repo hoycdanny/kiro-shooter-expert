@@ -2,6 +2,13 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Traditional Chinese (Taiwan) language conventions. Term mappings for both general
+and domain-specific vocabulary, the list of proper nouns to leave untranslated,
+and presentation rules for numbers and formulas.
+-->
+
 # 語言慣例（繁體中文／台灣）
 
 本指引規範本 Power 產出的一切文字：數值規格、武器表、設計文件、程式碼註解、以及對使用者的回應。它與其他八份指引的分工是——**其他指引管內容正確，本指引管表達一致**。
