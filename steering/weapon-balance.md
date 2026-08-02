@@ -2,6 +2,16 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Relationships between weapons. Three steps, all pure computation that should be
+finished before any code is written: compute effective TTK including hit rate,
+rank per distance band, then run the dominance and differentiation tests. Also
+covers where damage-decay step distances actually fall (the player-perceived
+breakpoint is never the decay endpoints), the cost axes that effective TTK does
+not capture, and why one-shot-kill weapons need a different metric entirely.
+-->
+
 # 武器平衡
 
 本指引處理**武器之間**的關係：怎麼量化比較、怎麼檢定有沒有單一最優解、怎麼定義「情境分化」才不流於空話。單把武器的數值計算在 `weapon-stats.md`，擴散與後座力的模型在 `recoil-and-spread.md`。
@@ -85,10 +95,17 @@ dmg(d) = dmg_max                                                   d ≤ d_near
 玩家感受到的不是傷害曲線，是**擊殺彈數的階梯**。階梯位置：
 
 ```
+d_step(n) = 擊殺彈數從 n 變成 n+1 的距離
+          = 傷害跌破 HP/n 的距離
+
 d_step(n) = d_near + (d_far - d_near) × (dmg_max - HP/n) / (dmg_max - dmg_min)
+
+（結果須落在 [d_near, d_far] 內才有意義：
+  ≤ d_near → 該階梯在衰減開始前就已跨過
+  ≥ d_far  → 衰減範圍內不會發生這個階梯）
 ```
 
-`HIGH`（線性內插求解）。
+`HIGH`（線性內插求解）。**注意索引**：`d_step(n)` 是「離開 `n` 發區間」的距離，不是「進入 `n` 發區間」。用 `HP/n` 而不是 `HP/(n-1)`。
 
 **完整試算**：`dmg_max = 30`、`dmg_min = 20`、`d_near = 20 m`、`d_far = 50 m`、`RPM = 600`、`HP = 100`
 
@@ -96,7 +113,8 @@ d_step(n) = d_near + (d_far - d_near) × (dmg_max - HP/n) / (dmg_max - dmg_min)
 dmg(d) = 30 - (d - 20)/3
 
 n = 4 需要 dmg ≥ 100/4 = 25
-d_step(5) = 20 + 30 × (30 - 25)/(30 - 20) = 20 + 15 = 35 m
+d_step(4) = 20 + 30 × (30 - 25)/(30 - 20) = 20 + 15 = 35 m
+          ↑ 離開 4 發區間的距離
 
 d ≤ 35 m ：dmg ≥ 25 → n = 4 → TTK = 0.300 s
 d > 35 m ：dmg < 25 → n = 5 → TTK = 0.400 s

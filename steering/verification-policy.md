@@ -2,6 +2,17 @@
 inclusion: auto
 ---
 
+<!--
+File Purpose / 本檔案用途:
+Source authority hierarchy, confidence-level rules, verification methods and sample
+sizes, and the list of items that require human playtesting with no possible
+substitute. Includes the boundary test cases for TTK implementations (the
+floor(HP/dmg)+1 bug only manifests at exact-division points, which are precisely
+the damage values designers prefer), the floating-point ceil trap with reproducible
+cases, and the sample sizes that show why small balance differences are effectively
+unprovable from live data.
+-->
+
 # 驗證政策
 
 本指引定義本 Power 的**來源權威層級**、**信心等級的使用規則**、**各項數值的驗證方法與樣本量**，以及**必須真人試玩、無法用任何規格替代的清單**。
@@ -88,10 +99,20 @@ HP = 100、dmg = 30
 | 單發擊殺 | dmg = 100 | n = 1，**TTK = 0** | `TTK` 是否誤算為 `t_shot` |
 | 超量傷害 | dmg = 150 | n = 1（不是 0） | 上溢處理 |
 | 不整除 | dmg = 3 | n = 34 | 一般情況 |
-| 浮點傷害 | dmg = 100/3 | n = 3（不是 4） | **浮點誤差造成 `100/dmg = 3.0000000000000004` → `ceil = 4`** |
+| 浮點傷害 | **HP = 150**、dmg = 150/7 | n = 7（不是 8） | **浮點誤差造成 `150/dmg = 7.000000000000001` → `ceil = 8`** |
 | 非法輸入 | dmg = 0 或負值 | 明確定義的行為 | 除零／無限迴圈 |
 
-倒數第二列是實務上真的會發生的 bug：用浮點表示 `HP/n` 型的傷害值時，`ceil` 可能多算一發。**處理方式是傷害用整數或定點數**，或在比較時加 epsilon（後者容易再引入新的邊界問題）。
+倒數第二列是實務上真的會發生的 bug：用浮點表示 `HP/n` 型的傷害值時，`ceil` 可能多算一發。
+
+⚠️ **這個 bug 是否觸發取決於具體數值，不是所有整除點都會中。** 以 IEEE 754 雙精度為例，`100/(100/3)` 剛好等於 `3.0`（不觸發），但 `150/(150/7)` 等於 `7.000000000000001`（觸發）。**所以「我試過幾個值沒問題」不構成證據**——要用會觸發的案例測。在 HP ∈ [50, 500]、n ∈ [2, 12] 的範圍內掃描，只有 5 組會觸發（`HP=150,n=7`、`230,7`、`300,7`、`370,11`、`460,7`），密度低到隨機取樣幾乎抓不到。
+
+**處理方式，依優先序**：
+
+1. **傷害用整數或定點數**（最穩，也避免了 UI 顯示與累加誤差的問題）
+2. 若必須用浮點，`ceil` 前做**相對容差吸附**：`if (|x - round(x)| < ε × max(1,|x|)) x = round(x)`，`ε` 取 `1e-9`
+3. 不要用「`ceil(x - ε)`」這種絕對位移——它在大數值時容差不足，在小數值時又會把真實的邊界值誤吸到下一格
+
+本 Power 的驗證工具（`tools/shooter-math.mjs` 的 `shotsToKill`）採第 2 種，並以上述 5 組案例作為回歸測試。
 
 ### 3.3 表層級的一致性檢查
 
@@ -268,9 +289,30 @@ d = 0.02（2 個百分點）→ N = 3.92 / 0.0004 = 9,800 場／組
 | **各引擎的物理確定性** | **未驗證，本 Power 不做保證** | 每個引擎、每個版本、每個目標平台各測一次（§4.5） |
 | **平台的輸入與顯示延遲** | 未實測 | 每個目標裝置各量一次（§5） |
 | **本 Power 引用的其他 Power 章節編號** | 撰寫時對照 `kiro-mmo-netcode-expert` 的當時內容 | 該 Power 更新時。**引用不到時以該 Power 的當前內容為準，不要照本 Power 的描述重述** |
-| **公式與 `ceil` 推導** | `HIGH`——**不會過期** | 不需要重查，但實作與公式的落差要查（§1 層級 1 與 2 的關係） |
+| **公式與 `ceil` 推導** | `HIGH`——**不會過期**，且已由 `tests/` 覆蓋（見下） | 不需要重查，但實作與公式的落差要查（§1 層級 1 與 2 的關係） |
 
 **規則**：任何 `UNVERIFIED` 的數字被使用者拿去當設計依據時，要主動提醒它未經查證。**不要因為它出現在本 Power 裡就讓它取得可信度。**
+
+### 7.1 本 Power 自身的數值範例已被機器覆核
+
+本 repo 的 `tools/shooter-math.mjs` 是所有 `HIGH` 公式的可執行版本，`tests/` 則**釘住本 Power 各份 steering 裡的實際數值範例**，每個測試註明來源章節。
+
+```bash
+npm test                  # 釘住文件的數值範例
+npm run check:crossrefs   # 驗證 §章節引用仍有效
+npm run check             # 以上全部 + templates 驗證
+```
+
+**這讓「文件寫錯數字」變成可偵測的事**，而不是靜默留存。實際抓到過兩個錯誤，且**兩個都在文件而不在程式**：
+
+| 錯誤 | 性質 |
+|------|------|
+| `weapon-balance.md` §2.3 把階梯距離標為 `d_step(5)`，但代入的是 `HP/4` | 標號與公式不一致；算術與結論（35 m）是對的 |
+| 本節（§3.2）原用 `100/(100/3)` 當浮點 `ceil` 陷阱的例子 | 該式在 IEEE 754 下剛好等於 `3.0`，**不會觸發**。陷阱真實存在但需要會觸發的案例 |
+
+第二個特別值得記住：**它示範了「我試過幾個值沒問題」不構成證據**。在 HP ∈ [50, 500]、n ∈ [2, 12] 的範圍內只有 5 組會觸發，密度低到隨機取樣幾乎抓不到。
+
+**規則**：修改任何 steering 的數值範例時，一併更新對應測試。測試失敗代表**程式錯了或文件錯了**，兩者都有可能，要先判斷是哪一邊——不要直接改測試讓它通過。
 
 ---
 
