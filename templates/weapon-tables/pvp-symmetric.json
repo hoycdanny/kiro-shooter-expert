@@ -1,0 +1,77 @@
+{
+  "name": "PvP 對稱平衡起始表（三武器分化）",
+  "notes": [
+    "這張表是 weapon-balance.md §3.3 的通過範例，可直接用 `npm run audit` 驗證。",
+    "所有數值都是為了示範方法而推導的，不是產業建議值（POWER.md 能力邊界）。",
+    "距離帶 10/25/45 m 是假設值。實務上必須用關卡的實際交戰距離分佈替換（weapon-balance.md §2.1）。",
+    "修正失衡時優先動 RPM 而非傷害：射速是連續軸，傷害受 ceil 綁住（weapon-stats.md §2.6）。"
+  ],
+  "context": {
+    "hp": 100,
+    "targetRadius": 0.3
+  },
+  "margin": 0.1,
+  "bands": [
+    { "name": "近", "distance": 10 },
+    { "name": "中", "distance": 25 },
+    { "name": "遠", "distance": 45 }
+  ],
+  "weapons": [
+    {
+      "name": "SMG",
+      "dmg": 20,
+      "rpm": 900,
+      "spread": 1.2,
+      "distribution": "area-uniform",
+      "mag": 30,
+      "tReload": 2.0,
+      "designIntent": "近距最優。高擴散讓 eTTK 在中遠距急速惡化，這是它的代價。",
+      "warnings": [
+        "dmg=20 正好壓在 n=5 的下界（區間 20–24）。稽核工具會發出 DAMAGE_ON_LOWER_EDGE 警告。",
+        "這是刻意保留的示範：文件的 §3.2/§3.3 範例表用來演示支配性與分化檢定，本身並未針對邊界最佳化。實際交付的表應把傷害取在區間中間（此處為 22）。"
+      ],
+      "costAxes": {
+        "mobility": "高（持槍與 ADS 移速最快）",
+        "readiness": "低（ADS 時間短）",
+        "ammoEconomy": "中（彈匣 30 / n=5 → 6 次擊殺、0 浪費）",
+        "infoExposure": "低（槍聲可聽距離短）"
+      }
+    },
+    {
+      "name": "AR",
+      "dmg": 30,
+      "rpm": 600,
+      "spread": 0.6,
+      "distribution": "area-uniform",
+      "mag": 30,
+      "tReload": 2.2,
+      "designIntent": "中距最優。傷害 30 刻意取在 n=4 區間（25–33）中間，遠離兩側邊界。",
+      "costAxes": {
+        "mobility": "中",
+        "readiness": "中",
+        "ammoEconomy": "中（彈匣 30 / n=4 → 7 次擊殺、浪費 2 發；改 32 可得 8 次）",
+        "infoExposure": "中"
+      }
+    },
+    {
+      "name": "DMR",
+      "dmg": 50,
+      "rpm": 150,
+      "spread": 0.25,
+      "distribution": "area-uniform",
+      "mag": 12,
+      "tReload": 2.6,
+      "designIntent": "遠距最優。RPM 從 250 降到 150 是 §3.3 的修正：250 時它支配全場。",
+      "warnings": [
+        "dmg=50 正好壓在 n=2 的下界（區間 50–99）。往下調 1 點就跌進 n=3，TTK 從 0.240 直接變 0.480 —— 過度修正。",
+        "這是刻意保留的示範：稽核工具會對它發出 DAMAGE_ON_LOWER_EDGE 警告。"
+      ],
+      "costAxes": {
+        "mobility": "低",
+        "readiness": "低（ADS 時間長，遭遇戰吃虧）",
+        "ammoEconomy": "低（彈匣 12 / n=2 → 6 次擊殺）",
+        "infoExposure": "高（槍聲遠、槍口火光大）"
+      }
+    }
+  ]
+}

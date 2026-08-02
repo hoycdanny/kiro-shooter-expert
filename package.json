@@ -1,0 +1,38 @@
+{
+  "name": "kiro-shooter-expert",
+  "version": "1.0.0",
+  "description": "Engine-agnostic Kiro Power for FPS/TPS design: hit detection architecture, weapon stats & TTK, recoil & spread, weapon balance, enemy/bot AI, and gunfeel.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run check:crossrefs && npm run check:templates && npm test",
+    "check:crossrefs": "node tools/check-crossrefs.mjs",
+    "check:templates": "node tools/validate-templates.mjs",
+    "audit": "node tools/audit.mjs"
+  },
+  "keywords": [
+    "kiro-power",
+    "fps",
+    "tps",
+    "shooter",
+    "hitscan",
+    "projectile",
+    "ttk",
+    "recoil",
+    "spread",
+    "gunfeel",
+    "weapon-balance",
+    "hitbox",
+    "bot-ai",
+    "game-design"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hoycdanny/kiro-shooter-expert.git"
+  }
+}

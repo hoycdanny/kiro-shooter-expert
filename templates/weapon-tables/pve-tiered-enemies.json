@@ -1,0 +1,99 @@
+{
+  "name": "PvE 多敵種起始表（示範 HP 分層如何反轉武器強度）",
+  "notes": [
+    "PvE 的關鍵是 weapon-stats.md §5.1：每個敵種的 HP 都要對照全表算一次。",
+    "同一把武器對不同敵種的相對強度會反轉，這可以是設計目標，但必須是刻意的。",
+    "用法：對每個 enemyTiers 的 hp 各跑一次稽核，例如",
+    "  npm run audit templates/weapon-tables/pve-tiered-enemies.json -- --hp 50",
+    "  npm run audit templates/weapon-tables/pve-tiered-enemies.json -- --hp 300",
+    "檢查方式：做一張「敵種 × 武器 → 擊殺彈數」矩陣，看每把武器是否至少在一列最優。"
+  ],
+  "context": {
+    "hp": 100,
+    "targetRadius": 0.4
+  },
+  "margin": 0.1,
+  "enemyTiers": [
+    {
+      "name": "輕型",
+      "hp": 50,
+      "note": "dmg=25 是 2 發、dmg=17 是 3 發。高射速武器在此最有效率。"
+    },
+    {
+      "name": "標準",
+      "hp": 100,
+      "note": "基準敵種。這是武器表的設計基準點。"
+    },
+    {
+      "name": "重型",
+      "hp": 300,
+      "note": "dmg=25 是 12 發、dmg=17 是 18 發。彈匣容量與持續 DPS 在此才有意義（weapon-stats.md §3.4）。"
+    },
+    {
+      "name": "首領",
+      "hp": 1200,
+      "note": "n 極大時 ceil 斷崖的相對影響最小（n/(n-1) → 1），傷害幾乎可視為連續調整。"
+    }
+  ],
+  "bands": [
+    { "name": "近", "distance": 8 },
+    { "name": "中", "distance": 20 },
+    { "name": "遠", "distance": 40 }
+  ],
+  "weapons": [
+    {
+      "name": "衝鋒槍",
+      "dmg": 22,
+      "rpm": 950,
+      "spread": 1.5,
+      "distribution": "area-uniform",
+      "mag": 35,
+      "tReload": 1.9,
+      "designIntent": "近距最優。dmg=22 取在 n=5 區間（20–24）中間。對重型的持續 DPS 是它的弱點。"
+    },
+    {
+      "name": "步槍",
+      "dmg": 28,
+      "rpm": 620,
+      "spread": 0.65,
+      "distribution": "area-uniform",
+      "mag": 32,
+      "tReload": 2.2,
+      "designIntent": "全能基準。傷害 28 取在 n=4 區間（25–33）中間。"
+    },
+    {
+      "name": "霰彈槍",
+      "dmg": 20,
+      "rpm": 70,
+      "spread": 3.5,
+      "distribution": "area-uniform",
+      "mag": 6,
+      "tReload": 3.4,
+      "pellets": 8,
+      "damagePerPellet": 20,
+      "designIntent": "近距爆發。多彈丸的 TTK 是機率量，期望 TTK 需模擬（weapon-stats.md §4.3）。",
+      "excludeFromMatrix": true,
+      "excludeReason": "多彈丸武器的 eTTK 不成立：彈丸來自同一擴散圖樣、空間相關，且失手的一發仍造成傷害，期望 TTK 需要模擬（weapon-stats.md §4.3）。硬算會得到一個看起來精確但實際錯誤的數字。",
+      "warnings": [
+        "霰彈的 dmg 欄位在此僅供單彈丸計算參考；真正的設計變數是 P(一發擊殺)，用 shotgunOneShotKillProb 計算。",
+        "p=8、d_p=20、HP=100 → h=5；q=0.7 時 P(一發擊殺) = 0.806。d_p 降到 19 → h=6 → P 掉到 0.552（傷害降 5%、一發擊殺率掉 31%）。",
+        "期望 TTK 交 balance-tester 模擬，本 Power 不算。"
+      ]
+    },
+    {
+      "name": "狙擊槍",
+      "dmg": 120,
+      "rpm": 40,
+      "spread": 0.1,
+      "distribution": "area-uniform",
+      "mag": 5,
+      "tReload": 3.0,
+      "tCharge": 0.45,
+      "designIntent": "對標準敵種單發擊殺。n=1 → TTK=0，不在 TTK 度量空間裡（工具會自動排除）。",
+      "warnings": [
+        "對標準敵種 n=1，必須改用 t_ready + (1/p_req - 1) × (t_shot + t_bolt)（weapon-balance.md §4.2）。",
+        "p_req 由人類瞄準精度主導，必須實測，不能用擴散幾何估算。"
+      ]
+    }
+  ]
+}

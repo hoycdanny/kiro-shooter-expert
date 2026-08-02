@@ -1,0 +1,104 @@
+{
+  "name": "Bot 難度階層範本（以反制窗口為設計約束）",
+  "notes": [
+    "對應 enemy-and-bot-ai.md §3.1（旋鈕清單）與 §4.2（反制窗口計算）。",
+    "★ 核心約束：每個難度的反制窗口都必須 > 0，且留出足夠餘裕讓玩家做出「有意義」的行動 —— 不只是開始轉向，而是能進掩體或還擊。",
+    "★ tPlayerReact 屬 UNVERIFIED，必須用你自己玩家的實測值取代。它進入每一個結論。",
+    "難度優先調感知與反應（可讀性高、無機制干擾），不調敵人 HP 或資訊優勢。",
+    "所有數值都是為了示範算法，不是建議值。餘裕多少算夠必須真人測試。"
+  ],
+  "playerContext": {
+    "tPlayerReact": 0.25,
+    "confidence": "UNVERIFIED",
+    "comment": "這是佔位值。量測方法見 verification-policy.md §4.3。用假設值做出的難度分級是不可交付的。"
+  },
+  "botWeaponPolicy": {
+    "useSameStatsAsPlayer": true,
+    "applySpread": true,
+    "applyRecoil": true,
+    "comment": "★ Bot 必須用與玩家相同的武器數值，含擴散與後座力（§6）。若 Bot 的命中判定跳過這些，它實際上在用一把不存在的武器 —— 這是「感覺在作弊」的主要來源。"
+  },
+  "forbiddenKnobs": [
+    {
+      "knob": "穿牆感知 / 無視遮蔽",
+      "reason": "屬資訊優勢類。玩家看不到，只覺得詭異 —— 會被歸因為作弊而非「他比較強」（§1）。"
+    },
+    {
+      "knob": "全域資訊共享",
+      "reason": "同上。改用「需要通訊」或「半徑內共享」，玩家才能學到規則並利用（§2.4）。"
+    },
+    {
+      "knob": "命中率骰子（直接擲骰決定中不中）",
+      "reason": "玩家無法從行為歸因，且與「我明明躲在掩體後」直接衝突（§3.1）。"
+    },
+    {
+      "knob": "敵人 HP 作為難度等級",
+      "reason": "會不均勻重新量化整張武器表，武器強弱順序在不同難度間改變（§3.2）。只用於區分敵種，不用於難度。"
+    }
+  ],
+  "tiers": [
+    {
+      "name": "簡單",
+      "perception": { "noticeRate": 0.6, "noticeThreshold": 1.0, "hearRadiusMultiplier": 0.6, "memoryDuration": 4.0 },
+      "aiming": { "tReact": 0.6, "tConverge": 0.4, "aimError0": 4.5, "aimErrorMin": 1.2, "trackRateMax": 45 },
+      "fireDiscipline": { "burstLen": 3, "burstPause": 1.2 },
+      "eTtkBot": 0.4,
+      "derived": { "botKillTime": 1.4, "counterWindow": 1.15, "verdict": "窗口充裕" }
+    },
+    {
+      "name": "普通",
+      "perception": { "noticeRate": 1.0, "noticeThreshold": 1.0, "hearRadiusMultiplier": 1.0, "memoryDuration": 7.0 },
+      "aiming": { "tReact": 0.35, "tConverge": 0.25, "aimError0": 3.0, "aimErrorMin": 0.8, "trackRateMax": 90 },
+      "fireDiscipline": { "burstLen": 4, "burstPause": 0.8 },
+      "eTtkBot": 0.4,
+      "derived": { "botKillTime": 1.0, "counterWindow": 0.75, "verdict": "窗口足夠做出有意義的行動" }
+    },
+    {
+      "name": "困難",
+      "perception": { "noticeRate": 1.6, "noticeThreshold": 1.0, "hearRadiusMultiplier": 1.3, "memoryDuration": 12.0 },
+      "aiming": { "tReact": 0.15, "tConverge": 0.1, "aimError0": 1.8, "aimErrorMin": 0.4, "trackRateMax": 140 },
+      "fireDiscipline": { "burstLen": 5, "burstPause": 0.5 },
+      "eTtkBot": 0.3,
+      "derived": { "botKillTime": 0.55, "counterWindow": 0.3, "verdict": "窗口仍為正，但餘裕需真人驗證" }
+    },
+    {
+      "name": "極難",
+      "perception": { "noticeRate": 2.4, "noticeThreshold": 1.0, "hearRadiusMultiplier": 1.5, "memoryDuration": 20.0 },
+      "aiming": { "tReact": 0.05, "tConverge": 0.05, "aimError0": 1.0, "aimErrorMin": 0.2, "trackRateMax": 180 },
+      "fireDiscipline": { "burstLen": 6, "burstPause": 0.35 },
+      "eTtkBot": 0.2,
+      "derived": {
+        "botKillTime": 0.3,
+        "counterWindow": 0.05,
+        "verdict": "★ 窗口 0.05 s 只夠開始轉向，做不出有意義的行動。實務上這已接近不可接受。"
+      }
+    },
+    {
+      "name": "（反例）過頭",
+      "isNegativeExample": true,
+      "aiming": { "tReact": 0.0, "tConverge": 0.0, "aimError0": 0.0, "aimErrorMin": 0.0, "trackRateMax": null },
+      "eTtkBot": 0.2,
+      "derived": {
+        "botKillTime": 0.2,
+        "counterWindow": -0.05,
+        "verdict": "✗ 窗口為負 —— 被埋伏時玩家在物理上無法反應。體驗是「莫名其妙就死了」而非「我輸了」。trackRateMax=null 表示可瞬間 180° 轉身，那是玩家做不到的動作。"
+      }
+    }
+  ],
+  "oneShotKillEnemies": {
+    "comment": "§4.3：若敵人武器單發擊殺，eTtkBot = 0，bot_kill_time 只剩 t_react + t_converge。預告是唯一能延長窗口的手段。",
+    "tTelegraph": 0.6,
+    "channels": ["visual", "audio"],
+    "requirement": "★ 必須視覺與聽覺雙通道，且要在背對、被其他音效遮蔽、視線邊緣的情況下測試（verification-policy.md §6）。玩家感知不到的預告，那個窗口對他不存在。",
+    "example": { "tReact": 0.15, "tConverge": 0.1, "eTtkBot": 0.0, "tTelegraph": 0.6, "botKillTime": 0.85, "counterWindow": 0.6 }
+  },
+  "observableStates": {
+    "comment": "§5.1：沒有可觀察差異的狀態機等於沒有狀態機。每個狀態都要有外部可觀察的表現。",
+    "states": [
+      { "state": "未察覺", "playerObserves": "巡邏路徑、放鬆的姿態" },
+      { "state": "疑心（察覺累積中）", "playerObserves": "轉向、停步、疑問語音" },
+      { "state": "警戒（已察覺但不確定位置）", "playerObserves": "搜索移動、警戒語音、朝最後已知位置" },
+      { "state": "交戰", "playerObserves": "開火、掩體使用、呼叫支援" }
+    ]
+  }
+}

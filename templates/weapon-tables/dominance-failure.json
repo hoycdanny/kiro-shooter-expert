@@ -1,0 +1,25 @@
+{
+  "name": "支配性檢定失敗範例（DMR 支配全場）",
+  "notes": [
+    "這張表**刻意是壞的** —— 它是 weapon-balance.md §3.2 的反例，用來示範稽核工具會抓到什麼。",
+    "`npm run audit templates/weapon-tables/dominance-failure.json` 應以退出碼 1 結束。",
+    "與 pvp-symmetric.json 的唯一差異是 DMR 的 RPM（250 vs 150）。",
+    "重點：DMR 的紙面 TTK（0.240）看起來只比 AR（0.300）快 25%，不像失衡。",
+    "問題是它的擴散小，p 在所有距離都是 1，eTTK 從不惡化 —— 這正是要算 eTTK 而非看紙面 TTK 的理由。"
+  ],
+  "context": {
+    "hp": 100,
+    "targetRadius": 0.3
+  },
+  "margin": 0.1,
+  "bands": [
+    { "name": "近", "distance": 10 },
+    { "name": "中", "distance": 25 },
+    { "name": "遠", "distance": 45 }
+  ],
+  "weapons": [
+    { "name": "SMG", "dmg": 20, "rpm": 900, "spread": 1.2, "distribution": "area-uniform", "mag": 30 },
+    { "name": "AR", "dmg": 30, "rpm": 600, "spread": 0.6, "distribution": "area-uniform", "mag": 30 },
+    { "name": "DMR", "dmg": 50, "rpm": 250, "spread": 0.25, "distribution": "area-uniform", "mag": 12 }
+  ]
+}

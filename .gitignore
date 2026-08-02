@@ -1,4 +1,24 @@
+# Node
 node_modules/
+package-lock.json
+npm-debug.log*
+
+# OS
 .DS_Store
-*.log
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Kiro
+.kiro/
+
+# Build / logs
 dist/
+*.log
+
+# 注意：tests/ 與 tools/ 是本 Power 的核心交付物，不要排除。
+# 它們讓 steering 裡標註 HIGH 的公式可被機器複核（見 CONTRIBUTING.md）。

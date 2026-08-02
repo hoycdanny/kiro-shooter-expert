@@ -1,0 +1,146 @@
+{
+  "name": "後座力參數範本：三種垂直曲線形態",
+  "notes": [
+    "對應 recoil-and-spread.md §2.1 的完整參數清單與 §2.2 的三種曲線形態。",
+    "曲線形態的選擇屬 MEDIUM：常數適合好上手、遞增飽和與分段適合把「連發長度」當技巧軸。",
+    "所有數值都是為了示範算法，不是建議值。v_base 與滑鼠靈敏度、FOV、畫面比例綁定 —— 換 FOV 同一個角度在畫面上的視覺大小就變了。",
+    "★ 最常被漏掉的參數是 t_delay（§2.4）。t_delay < t_shot 時恢復會吃掉累積，後座力模式實質不存在。"
+  ],
+  "sharedContext": {
+    "rpm": 600,
+    "tShot": 0.1,
+    "n": 4,
+    "targetRadius": 0.3,
+    "comment": "t_shot = 60/600 = 0.100 s。omega_comp 與 d_crit 都依賴這組值。"
+  },
+  "profiles": [
+    {
+      "id": "constant",
+      "displayName": "常數形態",
+      "vertical": {
+        "vBase": 0.35,
+        "vCurve": "constant",
+        "comment": "每發相同。補償是等速下拉，最容易學，技巧天花板最低。"
+      },
+      "horizontal": {
+        "hBase": 0.12,
+        "hMode": "symmetric-random",
+        "hPattern": null,
+        "comment": "對稱隨機 → 無法完全補償，長連發必然散開。這是隨機性不是技巧門檻（§2.3）。"
+      },
+      "recovery": {
+        "tDelay": 0.12,
+        "recoverMode": "exponential",
+        "tauRecover": 0.2,
+        "recoverRatio": 1.0,
+        "comment": "t_delay = 0.12 ≥ t_shot = 0.10 → 連發期間不恢復，後座力正常累積。"
+      },
+      "stateModifiers": { "multAds": 0.7, "multCrouch": 0.85, "multAir": 1.6 },
+      "derived": {
+        "cumulativeAt10Shots": 3.5,
+        "omegaCompensation": 3.5,
+        "omegaCompensationFinite10": 3.889,
+        "criticalDistance": 16.368,
+        "comment": "d_crit = 16.4 m：此距離內後座力完全不影響擊殺，只是畫面在動（§3.3）。"
+      }
+    },
+    {
+      "id": "increasing-saturating",
+      "displayName": "遞增飽和形態",
+      "vertical": {
+        "vBase": 0.22,
+        "vCurve": "increasing-saturating",
+        "saturationFactor": 2.6,
+        "tau": 4.0,
+        "formula": "v(k) = v_base × (1 + (a-1)(1 - e^(-k/tau)))",
+        "comment": "趨近 a × v_base = 0.572。前幾發溫和、後段變猛 → 鼓勵點放。"
+      },
+      "horizontal": {
+        "hBase": 0.1,
+        "hMode": "biased",
+        "biasDirection": "right",
+        "biasMean": 0.06,
+        "comment": "偏向一側：玩家可以學到「要往左壓」，比對稱隨機可學、比固定模式容錯。"
+      },
+      "recovery": {
+        "tDelay": 0.15,
+        "recoverMode": "exponential",
+        "tauRecover": 0.25,
+        "recoverRatio": 0.9,
+        "comment": "recover_ratio 0.9 → 長連發後準心不完全回歸，玩家必須自己修正。"
+      },
+      "stateModifiers": { "multAds": 0.75, "multCrouch": 0.85, "multAir": 1.7 },
+      "derived": {
+        "omegaCompensationFirstShot": 2.2,
+        "omegaCompensationSaturated": 5.72,
+        "comment": "補償需求從 2.2 °/s 成長到 5.72 °/s —— 技巧軸落在「能撐幾發」。"
+      }
+    },
+    {
+      "id": "segmented",
+      "displayName": "分段形態",
+      "vertical": {
+        "vBase": 0.28,
+        "vCurve": "segmented",
+        "segmentThreshold": 5,
+        "saturationFactor": 2.2,
+        "formula": "前 m=5 發 = v_base；第 6 發起 = a × v_base = 0.616",
+        "comment": "可學習性最高：玩家能明確學到「打 5 發就放」，教學成本最低。"
+      },
+      "horizontal": {
+        "hBase": 0.14,
+        "hMode": "fixed-pattern",
+        "hPattern": [0, 0.1, -0.14, 0.18, -0.1, 0.22, -0.18],
+        "comment": "★ 固定模式完全可學、技巧天花板高，但**必然可被腳本完整補償**（§5.2）。四個選項全部有代價，沒有兩全解。"
+      },
+      "recovery": {
+        "tDelay": 0.14,
+        "recoverMode": "linear",
+        "rate": 4.0,
+        "recoverRatio": 1.0
+      },
+      "stateModifiers": { "multAds": 0.7, "multCrouch": 0.8, "multAir": 1.8 },
+      "derived": {
+        "segmentAlignsWithKillShots": true,
+        "comment": "m=5 ≥ n=4 → 正常擊殺一個目標的過程不會進入高後座區間，技巧回報不被稀釋（§5.3）。"
+      }
+    }
+  ],
+  "recoveryPitfallDemo": {
+    "comment": "§2.4 的核心警示：同一組後座力參數，只因為 t_delay 設錯就差 6.5 倍。",
+    "vBase": 0.35,
+    "tShot": 0.1,
+    "tauRecover": 0.2,
+    "cases": [
+      {
+        "tDelay": 0.12,
+        "situation": "t_delay ≥ t_shot：連發期間不恢復",
+        "cumulativeAt10Shots": 3.5,
+        "verdict": "明顯上跳"
+      },
+      {
+        "tDelay": 0.0,
+        "situation": "t_delay < t_shot：連發期間持續恢復",
+        "recoveryCoefficient": 0.6065,
+        "stableOffset": 0.54,
+        "verdict": "幾乎不動的小晃 —— 後座力模式實質不存在"
+      }
+    ]
+  },
+  "spread": {
+    "comment": "擴散與後座力是兩個獨立系統（§1）。任何擴散數值都必須連帶說明分佈型態（§4.2）。",
+    "spreadFirst": 0.0,
+    "spreadGrowth": 0.18,
+    "spreadMax": 2.4,
+    "distribution": "area-uniform",
+    "distributionNote": "★ 這個欄位不可省略。同一個「擴散 1.5°」在 area-uniform / radius-uniform / gaussian 下命中率差 3.3 倍。",
+    "statePenalty": {
+      "moving": 0.5,
+      "airborne": 1.8,
+      "crouching": -0.15,
+      "ads": -0.3,
+      "damaged": 0.0,
+      "damagedNote": "刻意設為 0：受傷不是玩家能控制的，會形成「先被打到的人更難反擊」的正回饋，放大先發優勢。PvP 慎用（§4.4）。"
+    }
+  }
+}
